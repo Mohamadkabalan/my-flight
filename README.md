@@ -1,58 +1,49 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# my-flight
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A JSON REST API for managing flight itineraries: a **Flight** has ordered **Legs**, and each Leg has ordered **Segments** (origin, destination, departure/arrival time, cabin class, airline, flight number). Every endpoint is protected by an API key.
 
-## About Laravel
+**Built on** the [Laravel](https://laravel.com) 13 application skeleton (MIT). The domain models, migrations, controllers, form requests, API resources, middleware and seeders are my own work.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Nested resources** under `/api/v1`, using Laravel `apiResource` with scoped bindings:
+  - `flights`
+  - `flights/{flight}/legs`
+  - `flights/{flight}/legs/{leg}/segments`
+- **Create a whole itinerary in one request**: `POST /api/v1/flights` accepts `legs[].segments[]` and writes the flight, legs and segments in one database transaction. Leg and segment positions come from array order.
+- **Validation with Form Requests**: 3-letter uppercase IATA codes, cabin class and flight status as PHP enums, and arrival after departure for every segment.
+- **API Resources** shape every response. Flight status values are `draft`, `confirmed`, `cancelled` and `completed`. Cabin class values are `economy`, `premium_economy`, `business` and `first`.
+- **API-key auth**: `ApiKeyMiddleware` compares the `Api-Key` request header with `API_KEY` from `.env` using `hash_equals`.
+- **Seeders** for currencies and airports, plus factories for flights, legs and segments.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Stack
 
-## Learning Laravel
+PHP 8.3+, Laravel 13, MySQL 8.4, Redis (cache, session, queue), Laravel Horizon, Laravel Sail (Docker), Pint, PHPUnit.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Getting started
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+With Docker (Laravel Sail):
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env          # set API_KEY and the DB_* values
+php artisan key:generate
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan migrate --seed
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Without Docker, `composer setup` installs dependencies, creates `.env`, generates the app key, migrates and builds front-end assets. Then run `composer dev` to start the server, the queue listener, the log viewer and Vite together.
 
-## Contributing
+Example request:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+curl -H "Api-Key: $API_KEY" -H "Accept: application/json" http://localhost/api/v1/flights
+```
 
-## Code of Conduct
+## Tests
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer test     # runs php artisan test
+```
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Only the default Laravel example tests exist so far.
